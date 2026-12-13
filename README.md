@@ -90,27 +90,50 @@ Project ini menggunakan pendekatan **database first**. Skema dibuat lebih dulu m
 
 ## Konfigurasi
 
-Konfigurasi diambil dari `src/main/resources/application.properties` dan dapat di-override lewat environment variable.
+Konfigurasi utama diambil dari `src/main/resources/application.properties`. Profile `dev` aktif secara default dan membaca `.env` di direktori kerja project. Profile `prod` tidak membaca `.env`; nilai sensitif harus diberikan sebagai environment variable oleh platform deployment atau secret manager.
 
-| Variabel | Default | Keterangan |
-|---|---|---|
-| `DB_HOST` | `localhost` | Host MySQL |
-| `DB_PORT` | `3306` | Port MySQL |
-| `DB_NAME` | `basicmonolith` | Nama database |
-| `DB_USERNAME` | `root` | Username database |
-| `DB_PASSWORD` | _(kosong)_ | Password database |
-| `JWT_SECRET` | **wajib** | Secret untuk menandatangani JWT. Tidak ada default. |
-| `JWT_EXPIRATION` | `PT1H` | Masa berlaku token (format ISO-8601 Duration) |
-| `IAM_ACCESS_CACHE_TTL` | `PT5M` | Masa berlaku cache hak akses IAM |
+Environment variable dari OS, IDE, container, atau secret manager memiliki prioritas di atas nilai dalam `.env`.
 
-Contoh di PowerShell:
+| Variabel | Default | Wajib di prod? | Keterangan |
+|---|---|---|---|
+| `DB_HOST` | `localhost` | Tidak | Host MySQL |
+| `DB_PORT` | `3306` | Tidak | Port MySQL |
+| `DB_NAME` | `basicmonolith` | Tidak | Nama database |
+| `DB_USERNAME` | `root` | Tidak | Username database |
+| `DB_PASSWORD` | _(kosong)_ | Sesuai setup DB | Password database |
+| `JWT_SECRET` | **wajib** | **Ya** | Secret untuk menandatangani JWT. Minimal 32 byte; tidak ada default. |
+| `JWT_EXPIRATION` | `PT1H` | Tidak | Masa berlaku token (format ISO-8601 Duration) |
+| `IAM_ACCESS_CACHE_TTL` | `PT5M` | Tidak | Masa berlaku cache hak akses IAM |
+| `SPRING_PROFILES_ACTIVE` | `dev` | Ya untuk prod | Profile aplikasi: `dev` atau `prod`. |
+
+### Profile `dev` (default)
+
+Salin template lalu isi nilai lokal. `.env` dibaca otomatis oleh Spring Boot saat profile `dev` aktif, tanpa library atau kode Kotlin tambahan.
 
 ```powershell
-$env:DB_PASSWORD = "password-anda"
-$env:JWT_SECRET = "isi-dengan-secret-yang-panjang-dan-acak"
+Copy-Item .env.example .env
+# Edit .env dan ganti JWT_SECRET serta DB_PASSWORD sesuai kebutuhan
 ```
 
-> Jangan commit nilai rahasia ke repository.
+Format `.env` mengikuti format Java properties: tulis `KEY=value` tanpa tanda kutip. Jika `.env` belum ada, import bersifat opsional, tetapi aplikasi tetap memerlukan `JWT_SECRET`.
+
+### Profile `prod`
+
+Set `SPRING_PROFILES_ACTIVE=prod` dan berikan konfigurasi melalui environment variable atau secret manager. Jangan salin `.env` ke production. `JWT_SECRET` wajib tersedia dan minimal 32 byte. Swagger UI dinonaktifkan di profile ini; endpoint OpenAPI tetap tersedia.
+
+Contoh PowerShell:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "prod"
+$env:DB_HOST = "db.example.internal"
+$env:DB_NAME = "basicmonolith"
+$env:DB_USERNAME = "basicmonolith_app"
+$env:DB_PASSWORD = "password-dari-secret-manager"
+$env:JWT_SECRET = "secret-acak-minimal-32-byte-dari-secret-manager"
+java -jar build\libs\basicmonolith-0.0.1-SNAPSHOT.jar
+```
+
+Jangan commit nilai rahasia ke repository. File `.env` diabaikan Git; `.env.example` hanya berisi template.
 
 ## Menjalankan Aplikasi
 
@@ -131,6 +154,15 @@ Jalankan file SQL di `db/migration` secara berurutan per modul. Untuk modul `iam
 3. `iam/src/main/resources/db/migration/V3__seed_iam_data.sql`
 
 ### 3. Jalankan aplikasi
+
+Siapkan file `.env` untuk dev jika belum dibuat:
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env, terutama JWT_SECRET dan DB_PASSWORD
+```
+
+Kemudian jalankan:
 
 ```powershell
 .\gradlew.bat bootRun
@@ -158,4 +190,4 @@ Untuk satu modul:
 | [`docs/jwt-usage.md`](docs/jwt-usage.md) | Autentikasi JWT dan sistem permission |
 | [`docs/openapi-swagger.md`](docs/openapi-swagger.md) | Dokumentasi API dengan Swagger |
 
-Swagger UI tersedia di `http://localhost:8080/swagger-ui.html` saat aplikasi berjalan.
+Swagger UI tersedia di `http://localhost:8080/swagger-ui.html` saat berjalan dengan profile `dev`; UI dinonaktifkan di profile `prod`.

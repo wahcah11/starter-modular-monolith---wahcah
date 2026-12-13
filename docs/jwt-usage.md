@@ -4,7 +4,7 @@ Dokumen ini menjelaskan cara kerja autentikasi JWT dan pengecekan permission di 
 
 ## 1. Konfigurasi
 
-Atur environment variable berikut sebelum menjalankan aplikasi:
+Untuk development, profile `dev` (default) membaca `.env` di root project. Salin `.env.example` menjadi `.env`, lalu isi secret. Untuk production, set nilai sebagai environment variable/secret manager dan aktifkan profile `prod`; `.env` tidak dibaca.
 
 | Variable | Wajib | Default | Keterangan |
 |---|---|---|---|
@@ -12,14 +12,16 @@ Atur environment variable berikut sebelum menjalankan aplikasi:
 | `JWT_EXPIRATION` | Tidak | `PT1H` | Masa berlaku token, format ISO-8601 (contoh: `PT15M`, `PT2H`). |
 | `IAM_ACCESS_CACHE_TTL` | Tidak | `PT5M` | Lama permission user disimpan di cache. |
 
-Contoh (PowerShell):
+Contoh `.env` untuk dev:
 
-```powershell
-$env:JWT_SECRET = "ganti-dengan-secret-panjang-minimal-32-karakter"
-$env:JWT_EXPIRATION = "PT1H"
+```dotenv
+JWT_SECRET=ganti-dengan-secret-panjang-minimal-32-karakter
+JWT_EXPIRATION=PT1H
 ```
 
-Nilai tersebut dibaca dari `src/main/resources/application.properties`:
+Di prod, set `SPRING_PROFILES_ACTIVE=prod`, `JWT_SECRET`, dan variabel lain yang diperlukan melalui environment deployment. `JWT_SECRET` minimal 32 byte dan tidak memiliki default.
+
+Nilai tersebut dipetakan dari environment oleh `src/main/resources/application.properties`; di dev, Spring Boot mengimpor `.env` melalui `application-dev.properties`:
 
 ```properties
 jwt.secret=${JWT_SECRET}

@@ -6,10 +6,11 @@ Contoh di bawah mengasumsikan aplikasi berjalan di `http://localhost:8080`. Gant
 
 ## 1. Menjalankan Aplikasi
 
-Pastikan environment variable berikut sudah diatur (lihat `docs/jwt-usage.md`):
+Untuk dev, siapkan `.env` dari `.env.example` dan isi `JWT_SECRET` (lihat `docs/jwt-usage.md`). Profile `dev` adalah default:
 
 ```powershell
-$env:JWT_SECRET = "ganti-dengan-secret-panjang-minimal-32-karakter"
+Copy-Item .env.example .env
+# Edit .env dan isi JWT_SECRET
 ```
 
 Database MySQL juga harus aktif. Lalu jalankan aplikasi:
@@ -17,6 +18,8 @@ Database MySQL juga harus aktif. Lalu jalankan aplikasi:
 ```powershell
 .\gradlew.bat bootRun
 ```
+
+Swagger UI aktif di profile `dev` dan dinonaktifkan di profile `prod`. Endpoint OpenAPI tetap tersedia di prod.
 
 ## 2. Swagger UI
 
@@ -93,7 +96,7 @@ Jika format XML benar-benar dibutuhkan, diperlukan konfigurasi tambahan (misalny
 
 ## 7. Akses Publik
 
-Endpoint dokumentasi bersifat publik dan tidak memerlukan token:
+Endpoint dokumentasi bersifat publik dan tidak memerlukan token. Di profile `prod`, Swagger UI dinonaktifkan sehingga hanya endpoint OpenAPI yang tersedia:
 
 - `/v3/api-docs/**`
 - `/swagger-ui.html`
