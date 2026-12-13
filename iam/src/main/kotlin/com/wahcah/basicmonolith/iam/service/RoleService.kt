@@ -8,6 +8,7 @@ import com.wahcah.basicmonolith.iam.model.response.RoleResponse
 import com.wahcah.basicmonolith.iam.repository.RolePermissionRepository
 import com.wahcah.basicmonolith.iam.repository.RoleRepository
 import com.wahcah.basicmonolith.iam.repository.UserRoleRepository
+import org.springframework.cache.annotation.CacheEvict
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -46,6 +47,7 @@ class RoleService(
     fun getById(roleId: Long): RoleResponse = findRole(roleId).toResponse()
 
     @Transactional
+    @CacheEvict(cacheNames = [IamAccessClientImpl.ACCESS_CACHE_NAME], allEntries = true)
     fun update(roleId: Long, request: RoleRequest): RoleResponse {
         val role = findRole(roleId)
         val kodeSysRole = normalizeCode(request.kodeSysRole)
@@ -66,6 +68,7 @@ class RoleService(
     }
 
     @Transactional
+    @CacheEvict(cacheNames = [IamAccessClientImpl.ACCESS_CACHE_NAME], allEntries = true)
     fun delete(roleId: Long) {
         val role = findRole(roleId)
         userRoleRepository.deleteByRoleId(roleId)

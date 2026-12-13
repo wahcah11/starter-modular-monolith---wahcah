@@ -1,11 +1,11 @@
 package com.wahcah.basicmonolith.iam.controller
 
+import com.wahcah.basicmonolith.common.model.response.ApiErrorResponse
 import com.wahcah.basicmonolith.iam.exception.InvalidCredentialsException
 import com.wahcah.basicmonolith.iam.exception.PermissionAlreadyExistsException
 import com.wahcah.basicmonolith.iam.exception.ResourceNotFoundException
 import com.wahcah.basicmonolith.iam.exception.RoleAlreadyExistsException
 import com.wahcah.basicmonolith.iam.exception.UserAlreadyExistsException
-import com.wahcah.basicmonolith.iam.model.response.ApiErrorResponse
 import org.springframework.http.HttpStatus
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.MethodArgumentNotValidException

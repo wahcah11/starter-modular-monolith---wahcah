@@ -9,6 +9,8 @@ interface RolePermissionRepository : JpaRepository<RolePermissionEntity, RolePer
 
     fun findByRoleId(roleId: Long): List<RolePermissionEntity>
 
+    fun findByRoleIdIn(roleIds: Collection<Long>): List<RolePermissionEntity>
+
     fun deleteByRoleIdAndPermissionId(roleId: Long, permissionId: Long): Long
 
     fun deleteByRoleId(roleId: Long): Long

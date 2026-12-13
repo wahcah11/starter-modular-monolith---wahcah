@@ -1,5 +1,6 @@
 package com.wahcah.basicmonolith.iam.controller
 
+import com.wahcah.basicmonolith.common.security.RequirePermission
 import com.wahcah.basicmonolith.iam.model.response.PermissionResponse
 import com.wahcah.basicmonolith.iam.service.RolePermissionService
 import org.springframework.http.HttpStatus
@@ -17,16 +18,19 @@ class RolePermissionController(
     private val rolePermissionService: RolePermissionService,
 ) {
     @GetMapping
+    @RequirePermission("iam.role_permission.read")
     fun getPermissions(@PathVariable roleId: Long): List<PermissionResponse> =
         rolePermissionService.getPermissions(roleId)
 
     @PutMapping("/{permissionId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @RequirePermission("iam.role_permission.assign")
     fun assignPermission(@PathVariable roleId: Long, @PathVariable permissionId: Long) =
         rolePermissionService.assignPermission(roleId, permissionId)
 
     @DeleteMapping("/{permissionId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @RequirePermission("iam.role_permission.unassign")
     fun unassignPermission(@PathVariable roleId: Long, @PathVariable permissionId: Long) =
         rolePermissionService.unassignPermission(roleId, permissionId)
 }

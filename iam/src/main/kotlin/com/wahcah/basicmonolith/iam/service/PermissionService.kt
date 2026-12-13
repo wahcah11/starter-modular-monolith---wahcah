@@ -7,6 +7,7 @@ import com.wahcah.basicmonolith.iam.model.request.PermissionRequest
 import com.wahcah.basicmonolith.iam.model.response.PermissionResponse
 import com.wahcah.basicmonolith.iam.repository.PermissionRepository
 import com.wahcah.basicmonolith.iam.repository.RolePermissionRepository
+import org.springframework.cache.annotation.CacheEvict
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -44,6 +45,7 @@ class PermissionService(
     fun getById(permissionId: Long): PermissionResponse = findPermission(permissionId).toResponse()
 
     @Transactional
+    @CacheEvict(cacheNames = [IamAccessClientImpl.ACCESS_CACHE_NAME], allEntries = true)
     fun update(permissionId: Long, request: PermissionRequest): PermissionResponse {
         val permission = findPermission(permissionId)
         val kodePermission = request.kodePermission.trim()
@@ -66,6 +68,7 @@ class PermissionService(
     }
 
     @Transactional
+    @CacheEvict(cacheNames = [IamAccessClientImpl.ACCESS_CACHE_NAME], allEntries = true)
     fun delete(permissionId: Long) {
         val permission = findPermission(permissionId)
         rolePermissionRepository.deleteByPermissionId(permissionId)

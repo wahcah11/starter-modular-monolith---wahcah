@@ -7,6 +7,7 @@ import com.wahcah.basicmonolith.iam.model.response.RoleResponse
 import com.wahcah.basicmonolith.iam.repository.RoleRepository
 import com.wahcah.basicmonolith.iam.repository.UserRepository
 import com.wahcah.basicmonolith.iam.repository.UserRoleRepository
+import org.springframework.cache.annotation.CacheEvict
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -17,6 +18,7 @@ class UserRoleService(
     private val userRoleRepository: UserRoleRepository,
 ) {
     @Transactional
+    @CacheEvict(cacheNames = [IamAccessClientImpl.ACCESS_CACHE_NAME], allEntries = true)
     fun assignRole(userId: Long, roleId: Long) {
         ensureUserExists(userId)
         ensureRoleExists(roleId)
@@ -27,6 +29,7 @@ class UserRoleService(
     }
 
     @Transactional
+    @CacheEvict(cacheNames = [IamAccessClientImpl.ACCESS_CACHE_NAME], allEntries = true)
     fun unassignRole(userId: Long, roleId: Long) {
         ensureUserExists(userId)
         ensureRoleExists(roleId)

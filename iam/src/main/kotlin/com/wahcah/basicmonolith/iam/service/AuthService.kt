@@ -1,12 +1,17 @@
 package com.wahcah.basicmonolith.iam.service
 
+import com.wahcah.basicmonolith.common.security.JwtTokenService
 import com.wahcah.basicmonolith.iam.entity.UserEntity
+import com.wahcah.basicmonolith.iam.entity.UserRoleEntity
 import com.wahcah.basicmonolith.iam.exception.InvalidCredentialsException
 import com.wahcah.basicmonolith.iam.exception.UserAlreadyExistsException
 import com.wahcah.basicmonolith.iam.model.request.LoginRequest
 import com.wahcah.basicmonolith.iam.model.request.RegisterRequest
+import com.wahcah.basicmonolith.iam.model.response.LoginResponse
 import com.wahcah.basicmonolith.iam.model.response.UserResponse
+import com.wahcah.basicmonolith.iam.repository.RoleRepository
 import com.wahcah.basicmonolith.iam.repository.UserRepository
+import com.wahcah.basicmonolith.iam.repository.UserRoleRepository
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
@@ -17,6 +22,9 @@ import java.util.Locale
 class AuthService(
     private val userRepository: UserRepository,
     private val passwordEncoder: PasswordEncoder,
+    private val roleRepository: RoleRepository,
+    private val userRoleRepository: UserRoleRepository,
+    private val jwtTokenService: JwtTokenService,
 ) {
     @Transactional
     fun register(request: RegisterRequest): UserResponse {
@@ -34,15 +42,18 @@ class AuthService(
             passwordHash = requireNotNull(passwordEncoder.encode(request.password)),
         )
 
-        return try {
-            userRepository.saveAndFlush(user).toResponse()
+        val savedUser = try {
+            userRepository.saveAndFlush(user)
         } catch (_: DataIntegrityViolationException) {
             throw UserAlreadyExistsException()
         }
+
+        assignDefaultRole(requireNotNull(savedUser.id))
+        return savedUser.toResponse()
     }
 
     @Transactional(readOnly = true)
-    fun login(request: LoginRequest): UserResponse {
+    fun login(request: LoginRequest): LoginResponse {
         val identifier = request.identifier.trim().lowercase(Locale.ROOT)
         val user = userRepository.findByEmailOrUsername(identifier, identifier)
             ?: throw InvalidCredentialsException()
@@ -51,7 +62,18 @@ class AuthService(
             throw InvalidCredentialsException()
         }
 
-        return user.toResponse()
+        val token = jwtTokenService.issue(requireNotNull(user.id))
+        return LoginResponse(
+            accessToken = token.accessToken,
+            tokenType = "Bearer",
+            expiresIn = token.expiresIn,
+            user = user.toResponse(),
+        )
+    }
+
+    private fun assignDefaultRole(userId: Long) {
+        val defaultRole = roleRepository.findByKodeSysRole(DEFAULT_ROLE_CODE) ?: return
+        userRoleRepository.save(UserRoleEntity(userId = userId, roleId = requireNotNull(defaultRole.id)))
     }
 
     private fun UserEntity.toResponse() = UserResponse(
@@ -60,4 +82,8 @@ class AuthService(
         email = email,
         username = username,
     )
+
+    companion object {
+        private const val DEFAULT_ROLE_CODE = "USER"
+    }
 }

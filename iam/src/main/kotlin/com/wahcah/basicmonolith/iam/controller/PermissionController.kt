@@ -1,5 +1,6 @@
 package com.wahcah.basicmonolith.iam.controller
 
+import com.wahcah.basicmonolith.common.security.RequirePermission
 import com.wahcah.basicmonolith.iam.model.request.PermissionRequest
 import com.wahcah.basicmonolith.iam.model.response.PermissionResponse
 import com.wahcah.basicmonolith.iam.service.PermissionService
@@ -22,16 +23,20 @@ class PermissionController(
     private val permissionService: PermissionService,
 ) {
     @PostMapping
+    @RequirePermission("iam.permission.create")
     fun create(@Valid @RequestBody request: PermissionRequest): ResponseEntity<PermissionResponse> =
         ResponseEntity.status(HttpStatus.CREATED).body(permissionService.create(request))
 
     @GetMapping
+    @RequirePermission("iam.permission.read")
     fun getAll(): List<PermissionResponse> = permissionService.getAll()
 
     @GetMapping("/{permissionId}")
+    @RequirePermission("iam.permission.read")
     fun getById(@PathVariable permissionId: Long): PermissionResponse = permissionService.getById(permissionId)
 
     @PutMapping("/{permissionId}")
+    @RequirePermission("iam.permission.update")
     fun update(
         @PathVariable permissionId: Long,
         @Valid @RequestBody request: PermissionRequest,
@@ -39,5 +44,6 @@ class PermissionController(
 
     @DeleteMapping("/{permissionId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @RequirePermission("iam.permission.delete")
     fun delete(@PathVariable permissionId: Long) = permissionService.delete(permissionId)
 }

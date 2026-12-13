@@ -1,11 +1,15 @@
 package com.wahcah.basicmonolith.iam.service
 
+import com.wahcah.basicmonolith.common.security.IssuedToken
+import com.wahcah.basicmonolith.common.security.JwtTokenService
 import com.wahcah.basicmonolith.iam.entity.UserEntity
 import com.wahcah.basicmonolith.iam.exception.InvalidCredentialsException
 import com.wahcah.basicmonolith.iam.exception.UserAlreadyExistsException
 import com.wahcah.basicmonolith.iam.model.request.LoginRequest
 import com.wahcah.basicmonolith.iam.model.request.RegisterRequest
+import com.wahcah.basicmonolith.iam.repository.RoleRepository
 import com.wahcah.basicmonolith.iam.repository.UserRepository
+import com.wahcah.basicmonolith.iam.repository.UserRoleRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -21,13 +25,19 @@ import kotlin.test.assertFailsWith
 class AuthServiceTest {
     private lateinit var userRepository: UserRepository
     private lateinit var passwordEncoder: PasswordEncoder
+    private lateinit var roleRepository: RoleRepository
+    private lateinit var userRoleRepository: UserRoleRepository
+    private lateinit var jwtTokenService: JwtTokenService
     private lateinit var authService: AuthService
 
     @BeforeEach
     fun setUp() {
         userRepository = mock()
         passwordEncoder = mock()
-        authService = AuthService(userRepository, passwordEncoder)
+        roleRepository = mock()
+        userRoleRepository = mock()
+        jwtTokenService = mock()
+        authService = AuthService(userRepository, passwordEncoder, roleRepository, userRoleRepository, jwtTokenService)
     }
 
     @Test
@@ -86,11 +96,15 @@ class AuthServiceTest {
         )
         whenever(userRepository.findByEmailOrUsername("budi.santoso", "budi.santoso")).thenReturn(user)
         whenever(passwordEncoder.matches("rahasia123", "hashed-password")).thenReturn(true)
+        whenever(jwtTokenService.issue(1L)).thenReturn(IssuedToken(accessToken = "token-jwt", expiresIn = 3600))
 
         val response = authService.login(LoginRequest(" Budi.Santoso ", "rahasia123"))
 
-        assertEquals(1L, response.id)
-        assertEquals("budi.santoso", response.username)
+        assertEquals("token-jwt", response.accessToken)
+        assertEquals("Bearer", response.tokenType)
+        assertEquals(3600L, response.expiresIn)
+        assertEquals(1L, response.user.id)
+        assertEquals("budi.santoso", response.user.username)
     }
 
     @Test

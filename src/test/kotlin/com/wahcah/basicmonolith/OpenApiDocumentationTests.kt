@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 @SpringBootTest(classes = [OpenApiDocumentationTests.TestApplication::class])
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 class OpenApiDocumentationTests {
     @Autowired
     private lateinit var mockMvc: MockMvc

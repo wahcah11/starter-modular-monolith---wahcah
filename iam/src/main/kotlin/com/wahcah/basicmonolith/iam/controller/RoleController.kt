@@ -1,5 +1,6 @@
 package com.wahcah.basicmonolith.iam.controller
 
+import com.wahcah.basicmonolith.common.security.RequirePermission
 import com.wahcah.basicmonolith.iam.model.request.RoleRequest
 import com.wahcah.basicmonolith.iam.model.response.RoleResponse
 import com.wahcah.basicmonolith.iam.service.RoleService
@@ -22,16 +23,20 @@ class RoleController(
     private val roleService: RoleService,
 ) {
     @PostMapping
+    @RequirePermission("iam.role.create")
     fun create(@Valid @RequestBody request: RoleRequest): ResponseEntity<RoleResponse> =
         ResponseEntity.status(HttpStatus.CREATED).body(roleService.create(request))
 
     @GetMapping
+    @RequirePermission("iam.role.read")
     fun getAll(): List<RoleResponse> = roleService.getAll()
 
     @GetMapping("/{roleId}")
+    @RequirePermission("iam.role.read")
     fun getById(@PathVariable roleId: Long): RoleResponse = roleService.getById(roleId)
 
     @PutMapping("/{roleId}")
+    @RequirePermission("iam.role.update")
     fun update(
         @PathVariable roleId: Long,
         @Valid @RequestBody request: RoleRequest,
@@ -39,5 +44,6 @@ class RoleController(
 
     @DeleteMapping("/{roleId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @RequirePermission("iam.role.delete")
     fun delete(@PathVariable roleId: Long) = roleService.delete(roleId)
 }

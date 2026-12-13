@@ -6,5 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 interface RoleRepository : JpaRepository<RoleEntity, Long> {
     fun existsByKodeSysRole(kodeSysRole: String): Boolean
 
+    fun findByKodeSysRole(kodeSysRole: String): RoleEntity?
+
     fun findAllByOrderByNamaRoleAsc(): List<RoleEntity>
 }

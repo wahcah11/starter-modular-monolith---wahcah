@@ -7,6 +7,7 @@ import com.wahcah.basicmonolith.iam.model.response.PermissionResponse
 import com.wahcah.basicmonolith.iam.repository.PermissionRepository
 import com.wahcah.basicmonolith.iam.repository.RolePermissionRepository
 import com.wahcah.basicmonolith.iam.repository.RoleRepository
+import org.springframework.cache.annotation.CacheEvict
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -17,6 +18,7 @@ class RolePermissionService(
     private val rolePermissionRepository: RolePermissionRepository,
 ) {
     @Transactional
+    @CacheEvict(cacheNames = [IamAccessClientImpl.ACCESS_CACHE_NAME], allEntries = true)
     fun assignPermission(roleId: Long, permissionId: Long) {
         ensureRoleExists(roleId)
         ensurePermissionExists(permissionId)
@@ -29,6 +31,7 @@ class RolePermissionService(
     }
 
     @Transactional
+    @CacheEvict(cacheNames = [IamAccessClientImpl.ACCESS_CACHE_NAME], allEntries = true)
     fun unassignPermission(roleId: Long, permissionId: Long) {
         ensureRoleExists(roleId)
         ensurePermissionExists(permissionId)
