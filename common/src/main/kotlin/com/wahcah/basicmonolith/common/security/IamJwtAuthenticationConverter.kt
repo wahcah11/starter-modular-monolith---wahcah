@@ -14,10 +14,12 @@ class IamJwtAuthenticationConverter(
     override fun convert(source: Jwt): AbstractAuthenticationToken {
         val userId = source.subject?.toLongOrNull()
             ?: throw InvalidBearerTokenException("Token tidak valid")
-        val userAuthority = iamAccessClient.findActiveUserAuthority(userId)
-            ?: throw InvalidBearerTokenException("User tidak ditemukan atau nonaktif")
+        if (iamAccessClient.findActiveUserAuthority(userId) == null) {
+            throw InvalidBearerTokenException("User tidak ditemukan atau nonaktif")
+        }
 
-        val authorities = userAuthority.permissions.map { SimpleGrantedAuthority(it) }
+        val permissions = source.getClaimAsStringList("permissions").orEmpty()
+        val authorities = permissions.map { SimpleGrantedAuthority(it) }
         return JwtAuthenticationToken(source, authorities, userId.toString())
     }
 }

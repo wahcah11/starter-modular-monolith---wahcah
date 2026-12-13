@@ -2,6 +2,8 @@ package com.wahcah.basicmonolith.iam.service
 
 import com.wahcah.basicmonolith.common.security.IssuedToken
 import com.wahcah.basicmonolith.common.security.JwtTokenService
+import com.wahcah.basicmonolith.iam.client.IamAccessClient
+import com.wahcah.basicmonolith.iam.client.UserAuthority
 import com.wahcah.basicmonolith.iam.entity.UserEntity
 import com.wahcah.basicmonolith.iam.exception.InvalidCredentialsException
 import com.wahcah.basicmonolith.iam.exception.UserAlreadyExistsException
@@ -28,6 +30,7 @@ class AuthServiceTest {
     private lateinit var roleRepository: RoleRepository
     private lateinit var userRoleRepository: UserRoleRepository
     private lateinit var jwtTokenService: JwtTokenService
+    private lateinit var iamAccessClient: IamAccessClient
     private lateinit var authService: AuthService
 
     @BeforeEach
@@ -37,7 +40,15 @@ class AuthServiceTest {
         roleRepository = mock()
         userRoleRepository = mock()
         jwtTokenService = mock()
-        authService = AuthService(userRepository, passwordEncoder, roleRepository, userRoleRepository, jwtTokenService)
+        iamAccessClient = mock()
+        authService = AuthService(
+            userRepository,
+            passwordEncoder,
+            roleRepository,
+            userRoleRepository,
+            jwtTokenService,
+            iamAccessClient,
+        )
     }
 
     @Test
@@ -96,15 +107,20 @@ class AuthServiceTest {
         )
         whenever(userRepository.findByEmailOrUsername("budi.santoso", "budi.santoso")).thenReturn(user)
         whenever(passwordEncoder.matches("rahasia123", "hashed-password")).thenReturn(true)
-        whenever(jwtTokenService.issue(1L)).thenReturn(IssuedToken(accessToken = "token-jwt", expiresIn = 3600))
+        val permissions = setOf("iam.role.read", "iam.permission.read")
+        whenever(iamAccessClient.findActiveUserAuthority(1L)).thenReturn(UserAuthority(1L, permissions))
+        whenever(jwtTokenService.issue(1L, permissions.sorted()))
+            .thenReturn(IssuedToken(accessToken = "token-jwt", expiresIn = 3600))
 
         val response = authService.login(LoginRequest(" Budi.Santoso ", "rahasia123"))
 
         assertEquals("token-jwt", response.accessToken)
         assertEquals("Bearer", response.tokenType)
         assertEquals(3600L, response.expiresIn)
+        assertEquals(permissions.sorted(), response.permissions)
         assertEquals(1L, response.user.id)
         assertEquals("budi.santoso", response.user.username)
+        verify(jwtTokenService).issue(1L, permissions.sorted())
     }
 
     @Test
@@ -122,5 +138,6 @@ class AuthServiceTest {
         assertFailsWith<InvalidCredentialsException> {
             authService.login(LoginRequest("budi.santoso", "salah"))
         }
+        verify(iamAccessClient, never()).findActiveUserAuthority(any())
     }
 }

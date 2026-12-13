@@ -1,6 +1,7 @@
 package com.wahcah.basicmonolith.iam.service
 
 import com.wahcah.basicmonolith.common.security.JwtTokenService
+import com.wahcah.basicmonolith.iam.client.IamAccessClient
 import com.wahcah.basicmonolith.iam.entity.UserEntity
 import com.wahcah.basicmonolith.iam.entity.UserRoleEntity
 import com.wahcah.basicmonolith.iam.exception.InvalidCredentialsException
@@ -25,6 +26,7 @@ class AuthService(
     private val roleRepository: RoleRepository,
     private val userRoleRepository: UserRoleRepository,
     private val jwtTokenService: JwtTokenService,
+    private val iamAccessClient: IamAccessClient,
 ) {
     @Transactional
     fun register(request: RegisterRequest): UserResponse {
@@ -62,11 +64,17 @@ class AuthService(
             throw InvalidCredentialsException()
         }
 
-        val token = jwtTokenService.issue(requireNotNull(user.id))
+        val userId = requireNotNull(user.id)
+        val permissions = iamAccessClient.findActiveUserAuthority(userId)
+            ?.permissions
+            ?.sorted()
+            ?: throw InvalidCredentialsException()
+        val token = jwtTokenService.issue(userId, permissions)
         return LoginResponse(
             accessToken = token.accessToken,
             tokenType = "Bearer",
             expiresIn = token.expiresIn,
+            permissions = permissions,
             user = user.toResponse(),
         )
     }

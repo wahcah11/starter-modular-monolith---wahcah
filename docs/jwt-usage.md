@@ -32,7 +32,7 @@ iam.access-cache.ttl=${IAM_ACCESS_CACHE_TTL:PT5M}
 ## 2. Alur Autentikasi
 
 1. Client mendaftar atau login melalui endpoint publik.
-2. Saat login berhasil, server mengembalikan `accessToken`.
+2. Saat login berhasil, server mengembalikan `accessToken` dan daftar `permissions` milik user.
 3. Client mengirim token pada setiap request ke endpoint yang diproteksi dengan header:
 
    ```
@@ -40,11 +40,13 @@ iam.access-cache.ttl=${IAM_ACCESS_CACHE_TTL:PT5M}
    ```
 
 4. Server memverifikasi signature dan masa berlaku token.
-5. Server mengambil user dan permission-nya melalui `IamAccessClient` (dengan cache).
+5. Server memastikan user masih aktif melalui `IamAccessClient` (dengan cache) dan mengambil authorities dari claim `permissions` dalam JWT.
 6. Jika user tidak ditemukan atau nonaktif (`is_active = false`), request ditolak dengan **401**.
 7. Jika endpoint memakai `@RequirePermission`, server memastikan user memiliki seluruh permission yang diminta. Jika tidak, request ditolak dengan **403**.
 
-Isi token hanya berisi `sub` (ID user), `iat`, dan `exp`. Permission **tidak** disimpan di token, sehingga perubahan permission langsung berlaku (setelah cache dihapus atau kedaluwarsa).
+Isi token memuat `sub` (ID user), `iat`, `exp`, dan claim `permissions` berupa array kode permission. Claim tersebut menjadi sumber authorities untuk request yang memakai token. Daftar permission juga dikembalikan sebagai field `permissions` pada respons login agar mudah digunakan frontend untuk menampilkan menu atau fitur. Frontend tidak boleh dijadikan penentu otorisasi; server tetap memeriksa permission pada endpoint.
+
+Permission di dalam token merupakan snapshot saat login. Perubahan role atau permission tidak mengubah token yang sudah terbit; user perlu login kembali untuk memperoleh token dengan permission terbaru, atau menunggu token kedaluwarsa. User yang tidak aktif tetap ditolak saat token digunakan.
 
 ## 3. Endpoint Publik
 
@@ -136,6 +138,7 @@ Contoh respons:
   "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
   "tokenType": "Bearer",
   "expiresIn": 3600,
+  "permissions": ["iam.permission.read", "iam.role.read"],
   "user": {
     "id": 1,
     "nama": "Budi Santoso",
@@ -178,7 +181,7 @@ Permission user disimpan di cache Caffeine dengan TTL `iam.access-cache.ttl`. Ca
 - Update atau delete role.
 - Update atau delete permission.
 
-Dengan demikian perubahan permission biasanya langsung berlaku. Jika ada perubahan langsung di database (di luar aplikasi), perubahan baru berlaku setelah TTL habis atau aplikasi di-restart.
+Cache digunakan saat mengambil permission untuk menerbitkan token dan saat memeriksa status user. Perubahan permission melalui aplikasi menghapus cache, sehingga login berikutnya menerima permission terbaru. Token yang sudah diterbitkan tetap memuat snapshot lama hingga user login kembali atau token kedaluwarsa. Jika perubahan dilakukan langsung di database (di luar aplikasi), cache dapat menyimpan data lama hingga TTL habis atau aplikasi di-restart.
 
 ## 9. Menambahkan Permission Baru untuk Modul Lain
 

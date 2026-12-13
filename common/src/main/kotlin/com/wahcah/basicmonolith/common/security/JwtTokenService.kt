@@ -13,10 +13,11 @@ class JwtTokenService(
     private val jwtEncoder: JwtEncoder,
     private val jwtProperties: JwtProperties,
 ) {
-    fun issue(userId: Long): IssuedToken {
+    fun issue(userId: Long, permissions: List<String>): IssuedToken {
         val now = Instant.now()
         val claims = JwtClaimsSet.builder()
             .subject(userId.toString())
+            .claim("permissions", permissions)
             .issuedAt(now)
             .expiresAt(now.plus(jwtProperties.expiration))
             .build()
